@@ -250,3 +250,11 @@ clean:
 	.gdbinit \
 	$U/usys.S \
 	$(UPROGS)
+
+all: build kernel-qemu sbi-qemu
+
+kernel-qemu: build
+	@cp $T/kernel kernel-qemu
+
+sbi-qemu: build
+	@cp ./bootloader/SBI/sbi-qemu sbi-qemu
