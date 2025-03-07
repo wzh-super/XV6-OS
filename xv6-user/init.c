@@ -6,6 +6,22 @@
 #include "kernel/include/fcntl.h"
 #include "kernel/include/sysnum.h"
 #include "xv6-user/user.h"
+#include "kernel/include/sbi.h"
+
+#define __asm_syscall(...) \
+    __asm__ __volatile__("ecall\n\t" \
+                         : "=r"(a0) \
+                         : __VA_ARGS__ \
+                         : "memory"); \
+    return a0; 
+
+static inline long __syscall0(long n) 
+{ 
+  register long a7 __asm__("a7") = n; 
+  register long a0 __asm__("a0"); 
+  __asm_syscall("r"(a7)) 
+} 
+
 
 char *argv[] = { 0 };
 char *tests[] = {
@@ -90,5 +106,7 @@ main(void)
       }
     }
   }
+  // __syscall0(SYS_shutdown);
+  shutdown();
   return 0;
 }
