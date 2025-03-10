@@ -163,3 +163,61 @@ sys_shutdown(void)
   sbi_shutdown();
   return 0;
 }
+
+struct tms {
+  long tms_utime;  
+	long tms_stime;  
+	long tms_cutime; 
+	long tms_cstime; 
+};
+
+//暂时没读到进程时间
+uint64
+sys_times(void)
+{
+  uint64 addr;
+  if(argaddr(0, &addr) < 0) {
+    return -1;
+  }
+  struct tms *tms = (struct tms *)addr;
+  // tms->tms_utime = myproc()->uticks;
+  // tms->tms_stime = myproc()->sticks;
+  // tms->tms_cutime = myproc()->cuticks;
+  // tms->tms_cstime = myproc()->csticks;
+  tms->tms_utime = 0;
+  tms->tms_stime = 0;
+  tms->tms_cutime = 0;
+  tms->tms_cstime = 0;
+  uint xticks;
+
+  acquire(&tickslock);
+  xticks = ticks;
+  release(&tickslock);
+  return xticks;
+}
+
+struct utsname {
+	char sysname[65];
+	char nodename[65];
+	char release[65];
+	char version[65];
+	char machine[65];
+	char domainname[65];
+};
+
+uint64
+sys_uname(void)
+{
+  uint64 addr;
+  if(argaddr(0, &addr) < 0) {
+    return -1;
+  }
+  struct utsname *un = (struct utsname *)addr;
+  strncpy(un->sysname, "xv6",65);
+  strncpy(un->nodename, "wzh's_xv6_machine",65);
+  strncpy(un->release, "test",65);
+  strncpy(un->version, "2025_spring",65);
+  strncpy(un->machine, "riscv64",65);
+  strncpy(un->domainname, "",65);
+  return 0;
+}

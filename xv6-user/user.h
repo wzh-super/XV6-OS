@@ -5,6 +5,8 @@
 struct stat;
 struct rtcdate;
 struct sysinfo;
+struct tms;
+struct utsname;
 
 // system calls
 int fork(void);
@@ -28,12 +30,14 @@ int uptime(void);
 int test_proc(int);
 int dev(int, short, short);
 int readdir(int fd, struct stat*);
-int getcwd(char *buf);
+char* getcwd(char *buf, int size);
 int remove(char *filename);
 int trace(int mask);
 int sysinfo(struct sysinfo *);
 int rename(char *old, char *new);
 int shutdown(void);
+int times(struct tms *tms);
+int uname(struct utsname *un);
 
 // ulib.c
 int stat(const char*, struct stat*);

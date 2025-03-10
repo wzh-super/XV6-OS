@@ -333,9 +333,12 @@ uint64
 sys_getcwd(void)
 {
   uint64 addr;
+  int size;
   if (argaddr(0, &addr) < 0)
     return -1;
-
+  if (argint(1, &size) < 0)
+    return -1;
+  
   struct dirent *de = myproc()->cwd;
   char path[FAT32_MAX_PATH];
   char *s;
@@ -350,18 +353,19 @@ sys_getcwd(void)
       len = strlen(de->filename);
       s -= len;
       if (s <= path)          // can't reach root "/"
-        return -1;
+        return NULL;
       strncpy(s, de->filename, len);
       *--s = '/';
       de = de->parent;
     }
   }
-
+  if(strlen(s)+1>size)
+    return NULL;
   // if (copyout(myproc()->pagetable, addr, s, strlen(s) + 1) < 0)
   if (copyout2(addr, s, strlen(s) + 1) < 0)
     return -1;
   
-  return 0;
+  return addr;
 
 }
 
