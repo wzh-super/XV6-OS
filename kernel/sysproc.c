@@ -311,13 +311,13 @@ sys_gettimeofday(void){
   if(argaddr(0, &addr) < 0) {
     return -1;
   }
-  struct timeval *tv = (struct timeval *)addr;
-  uint64 xticks;
-  acquire(&tickslock);
-  xticks = ticks;
-  release(&tickslock);
-  tv->sec=xticks/100;
-  tv->usec=(xticks%100)*10000;
+  struct timeval tv;
+  uint64 tmp=r_time();
+  tv.sec=tmp/1000000;
+  tv.usec=tmp%1000000;
+  if(copyout2(addr, (char *)&tv, sizeof(tv)) < 0) {
+    return -1;
+  }
   return 0;
 }
 
@@ -330,7 +330,7 @@ sys_nanosleep(void){
   struct timeval *tv = (struct timeval *)req;
   uint64 sec = tv->sec;
   uint64 usec = tv->usec;
-  uint64 xticks=sec*100+usec/10000;
+  uint64 xticks=sec*5+usec/200000;
   uint64 ticks0;
   acquire(&tickslock);
   ticks0 = ticks;
