@@ -8,6 +8,8 @@ struct sysinfo;
 struct tms;
 struct utsname;
 struct rusage;
+struct timeval;
+struct timezone;
 
 // system calls
 int fork(void);
@@ -41,6 +43,11 @@ int times(struct tms *tms);
 int uname(struct utsname *un);
 int wait4(int pid, int *wstatus, int options, struct rusage *rusage);
 int clone(unsigned long flags, void* stack, int* ptid, unsigned long tls, int* ctid);
+int execve(const char *filename, char *const argv[], char *const envp[]);
+int getppid(void);
+int sched_yield(void);
+int gettimeofday(struct timeval *tv, struct timezone *tz);
+int nanosleep(struct timeval * req, struct timeval *rem);
 
 // ulib.c
 int stat(const char*, struct stat*);

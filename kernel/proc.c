@@ -826,6 +826,7 @@ sys_wait4(void)
               return -1;
             }
           }
+          *status=*status<<8;
           if(ru!=NULL){
 
           }
@@ -853,11 +854,9 @@ int clone (uint64 stack) {
   if (stack < 0 || stack > p->sz) {
     return -1;
   }
-  // Allocate process.
   if((np = allocproc()) == NULL){
     return -1;
   }
-  // Copy user memory from parent to child.
   if(uvmcopy(p->pagetable, np->pagetable, np->kpagetable, p->sz) < 0){
     freeproc(np);
     release(&np->lock);
@@ -865,17 +864,12 @@ int clone (uint64 stack) {
   }
   np->sz = p->sz;
   np->parent = p;
-  // copy tracing mask from parent.
   np->tmask = p->tmask;
-  // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
-  // Cause fork to return 0 in the child.
   np->trapframe->a0 = 0;
-  // set up child's stack
   if (stack != 0) {
     np->trapframe->sp = stack;
   }
-  // increment reference counts on open file descriptors.
   for(i = 0; i < NOFILE; i++)
     if(p->ofile[i])
       np->ofile[i] = filedup(p->ofile[i]);

@@ -46,3 +46,8 @@ entry("times");
 entry("uname");
 entry("wait4");
 entry("clone");
+entry("execve");
+entry("getppid");
+entry("sched_yield");
+entry("gettimeofday");
+entry("nanosleep");

@@ -75,6 +75,12 @@ sys_getpid(void)
 }
 
 uint64
+sys_getppid(void)
+{
+  return myproc()->parent->pid;
+}
+
+uint64
 sys_fork(void)
 {
   return fork();
@@ -242,3 +248,99 @@ struct rusage {
   int ru_nivcsw;
 };
 
+uint64
+sys_execve(void)
+{
+  char path[FAT32_MAX_PATH], *argv[MAXARG];
+  int i;
+  uint64 uargv, uarg;
+
+  if(argstr(0, path, FAT32_MAX_PATH) < 0 || argaddr(1, &uargv) < 0){
+    return -1;
+  }
+  memset(argv, 0, sizeof(argv));
+  for(i=0;; i++){
+    if(i >= NELEM(argv)){
+      goto bad;
+    }
+    if(fetchaddr(uargv+sizeof(uint64)*i, (uint64*)&uarg) < 0){
+      goto bad;
+    }
+    if(uarg == 0){
+      argv[i] = 0;
+      break;
+    }
+    argv[i] = kalloc();
+    if(argv[i] == 0)
+      goto bad;
+    if(fetchstr(uarg, argv[i], PGSIZE) < 0)
+      goto bad;
+  }
+
+  int ret = exec(path, argv);
+
+  for(i = 0; i < NELEM(argv) && argv[i] != 0; i++)
+    kfree(argv[i]);
+
+  return ret;
+
+ bad:
+  for(i = 0; i < NELEM(argv) && argv[i] != 0; i++)
+    kfree(argv[i]);
+  return -1;
+}
+
+uint64
+sys_sched_yield(void)
+{
+  yield();
+  return 0;
+}
+
+struct timeval {
+  uint64 sec;
+  uint64 usec;
+};
+struct timezone {
+  int tz_minuteswest;
+  int tz_dsttime;
+};
+uint64
+sys_gettimeofday(void){
+  uint64 addr;
+  if(argaddr(0, &addr) < 0) {
+    return -1;
+  }
+  struct timeval *tv = (struct timeval *)addr;
+  uint64 xticks;
+  acquire(&tickslock);
+  xticks = ticks;
+  release(&tickslock);
+  tv->sec=xticks/100;
+  tv->usec=(xticks%100)*10000;
+  return 0;
+}
+
+uint64
+sys_nanosleep(void){
+  uint64 req;
+  if(argaddr(0, &req) < 0) {
+    return -1;
+  }
+  struct timeval *tv = (struct timeval *)req;
+  uint64 sec = tv->sec;
+  uint64 usec = tv->usec;
+  uint64 xticks=sec*100+usec/10000;
+  uint64 ticks0;
+  acquire(&tickslock);
+  ticks0 = ticks;
+  while(ticks - ticks0 < xticks){
+    if(myproc()->killed){
+      release(&tickslock);
+      return -1;
+    }
+    sleep(&ticks, &tickslock);
+  }
+  release(&tickslock);
+  return 0;
+}
