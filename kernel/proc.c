@@ -845,3 +845,55 @@ sys_wait4(void)
     sleep(p, &p->lock);
   }
 }
+
+int clone (uint64 stack) {
+  int i, pid;
+  struct proc *np;
+  struct proc *p = myproc();
+  if (stack < 0 || stack > p->sz) {
+    return -1;
+  }
+  // Allocate process.
+  if((np = allocproc()) == NULL){
+    return -1;
+  }
+  // Copy user memory from parent to child.
+  if(uvmcopy(p->pagetable, np->pagetable, np->kpagetable, p->sz) < 0){
+    freeproc(np);
+    release(&np->lock);
+    return -1;
+  }
+  np->sz = p->sz;
+  np->parent = p;
+  // copy tracing mask from parent.
+  np->tmask = p->tmask;
+  // copy saved user registers.
+  *(np->trapframe) = *(p->trapframe);
+  // Cause fork to return 0 in the child.
+  np->trapframe->a0 = 0;
+  // set up child's stack
+  if (stack != 0) {
+    np->trapframe->sp = stack;
+  }
+  // increment reference counts on open file descriptors.
+  for(i = 0; i < NOFILE; i++)
+    if(p->ofile[i])
+      np->ofile[i] = filedup(p->ofile[i]);
+  np->cwd = edup(p->cwd);
+  safestrcpy(np->name, p->name, sizeof(p->name));
+  pid = np->pid;
+  np->state = RUNNABLE;
+  release(&np->lock);
+  return pid;
+}
+
+uint64
+sys_clone(void)
+{
+  unsigned long flags;
+  uint64 stack;
+  if(argaddr(0, &flags) < 0 || argaddr(1, &stack) < 0) {
+    return -1;
+  }
+  return clone(stack);
+}
