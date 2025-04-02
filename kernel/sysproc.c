@@ -11,6 +11,7 @@
 #include "include/string.h"
 #include "include/printf.h"
 #include "include/sbi.h"
+#include "include/vm.h"
 
 
 extern int exec(char *path, char **argv);
@@ -219,5 +220,70 @@ sys_uname(void)
   strncpy(un->version, "2025_spring",65);
   strncpy(un->machine, "riscv64",65);
   strncpy(un->domainname, "",65);
+  return 0;
+}
+
+struct rusage {
+  int ru_utime;  
+  int ru_stime;  
+  int ru_maxrss; 
+  int ru_ixrss;  
+  int ru_idrss;  
+  int ru_isrss;  
+  int ru_minflt; 
+  int ru_majflt; 
+  int ru_nswap;  
+  int ru_inblock;
+  int ru_oublock;
+  int ru_msgsnd; 
+  int ru_msgrcv; 
+  int ru_nsignals;
+  int ru_nvcsw;  
+  int ru_nivcsw;
+};
+
+uint64
+sys_clone(void)
+{
+  unsigned long flags;
+  uint64 stack;
+  if(argaddr(0, &flags) < 0 || argaddr(1, &stack) < 0) {
+    return -1;
+  }
+  // int (*fn)(void*)=NULL;
+  // void* arg=NULL;
+  // struct proc *p = myproc();
+  // uint64 fn_addr, arg_val;
+  // if(copyin(p->pagetable, (char*)&fn_addr, stack, 8) < 0) {
+  //   return -1;
+  // }
+  // if(copyin(p->pagetable, (char*)&arg_val, stack+8, 8) < 0) {
+  //   return -1;
+  // }
+  // fn = (int (*)(void*))fn_addr;
+  // arg = (void*)arg_val;
+  // stack += 16;
+  // if(stack%16!=0) {
+  //   stack += 16 - (stack%16);
+  // }
+  int pid=fork();
+  // if(pid==0){
+    // printf("child\n");
+    // if(fn!=NULL){
+    //   struct proc *np = myproc();
+    //   np->trapframe->sp = stack;
+    //   np->trapframe->a0 = (uint64)arg;
+    //   np->trapframe->epc = (uint64)fn;
+    //   printf("clone: child pid=%d, fn=%p, arg=%p\n", np->pid, fn, arg);
+    //   return 0;
+    // }
+    // return 0;
+  // }
+  if(pid>0){
+    return pid;
+  }
+  else{
+    return -1;
+  }
   return 0;
 }

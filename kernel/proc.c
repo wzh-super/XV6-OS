@@ -13,6 +13,7 @@
 #include "include/file.h"
 #include "include/trap.h"
 #include "include/vm.h"
+#include "include/syscall.h"
 
 
 struct cpu cpus[NCPU];
@@ -790,3 +791,57 @@ procnum(void)
   return num;
 }
 
+uint64
+sys_wait4(void)
+{
+  int pid, options;
+  uint64 wstatus, rusage;
+  if(argint(0, &pid) < 0 || argaddr(1, &wstatus) < 0 ||
+     argint(2, &options) < 0 || argaddr(3, &rusage) < 0) {
+    return -1;
+  }
+  struct rusage *ru = (struct rusage *)rusage;
+  int *status = (int *)wstatus;
+  struct proc *p = myproc();
+  struct proc *np;
+  int havekids, child_pid;
+
+  acquire(&p->lock);
+
+  for(;;){
+    havekids=0;
+    for(np=proc;np<&proc[NPROC];np++){
+      if(np->parent==p){
+        if(pid>0 && np->pid!=pid){
+          continue;
+        }
+        havekids=1;
+        acquire(&np->lock);
+        if(np->state==ZOMBIE){
+          child_pid = np->pid;
+          if (status != NULL) {
+            if (copyout2(wstatus, (char *)&np->xstate, sizeof(np->xstate)) < 0) {
+              release(&np->lock);
+              release(&p->lock);
+              return -1;
+            }
+          }
+          if(ru!=NULL){
+
+          }
+          freeproc(np);
+          release(&np->lock);
+          release(&p->lock);
+          return child_pid;
+        }
+        //options其他没实现
+        release(&np->lock);
+      }
+    }
+    if(!havekids || p->killed){
+      release(&p->lock);
+      return -1;
+    }
+    sleep(p, &p->lock);
+  }
+}

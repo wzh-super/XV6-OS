@@ -7,6 +7,7 @@ struct rtcdate;
 struct sysinfo;
 struct tms;
 struct utsname;
+struct rusage;
 
 // system calls
 int fork(void);
@@ -38,6 +39,8 @@ int rename(char *old, char *new);
 int shutdown(void);
 int times(struct tms *tms);
 int uname(struct utsname *un);
+int wait4(int pid, int *wstatus, int options, struct rusage *rusage);
+int clone(unsigned long flags, void* stack, int* ptid, unsigned long tls, int* ctid);
 
 // ulib.c
 int stat(const char*, struct stat*);

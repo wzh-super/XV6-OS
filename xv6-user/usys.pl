@@ -44,3 +44,5 @@ entry("rename");
 entry("shutdown");
 entry("times");
 entry("uname");
+entry("wait4");
+entry("clone");
