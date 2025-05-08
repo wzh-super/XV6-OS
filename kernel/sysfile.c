@@ -498,3 +498,179 @@ fail:
     eput(src);
   return -1;
 }
+
+uint64
+sys_mmap(void)
+{
+  int len,fd;
+  struct file *f;
+  uint64 addr;
+  if(argint(1, &len) < 0 || len <= 0 || argfd(4, &fd, &f) < 0)
+    return -1;
+  addr = myproc()->sz;
+  if(growproc(len) < 0){
+    return -1;
+  }
+  f->off = 0;
+  if(fileread(f, addr, len)<0){
+    printf("fileread failed\n");
+    return -1;
+  }
+  return addr;
+}
+
+uint64
+sys_munmap(void)
+{
+  int len;
+  uint64 addr;
+  if(argaddr(0, &addr) < 0 || argint(1, &len) < 0 || len <= 0)
+    return -1;
+  if(addr+len > myproc()->sz)
+    return -1;
+  if(growproc(-len) < 0){
+    return -1;
+  }
+  return 0;
+}
+
+uint64
+sys_openat(void)
+{
+  char path[FAT32_MAX_PATH];
+  int dirfd, fd, omode, mode;
+  struct file *f, *dirf;
+  struct dirent *ep, *tmpdir, *dir[100];
+
+  if(argint(0, &dirfd) < 0 || argstr(1, path, FAT32_MAX_PATH) < 0 || argint(2, &omode) < 0 || argint(3, &mode) < 0)
+    return -1;
+  if (dirfd == AT_FDCWD) {
+    if(path[0] != '/') {
+      char tmppath[FAT32_MAX_PATH];   
+      int cnt=0;
+      tmpdir=(myproc()->cwd);
+      while(tmpdir){
+        dir[cnt++]=tmpdir;
+        tmpdir=tmpdir->parent;         
+      }    
+      int len=0, maxlen=FAT32_MAX_PATH;
+      while(cnt){
+        cnt--;
+        maxlen-=len;
+        strncpy(tmppath+len,(dir[cnt])->filename,maxlen);
+        len+=strlen((dir[cnt])->filename);
+        if(len < maxlen) tmppath[len++] = '/';
+        if(len < maxlen) tmppath[len] = '\0';
+      }
+
+      if (len + strlen(path) >= FAT32_MAX_PATH)
+        return -1;
+      if(path[0] == '.') {
+        if(path[1] == '/')
+          strncpy(tmppath + len, path+2, FAT32_MAX_PATH);
+        else if(path[1] != '\0')
+          strncpy(tmppath + len, path, FAT32_MAX_PATH);
+      }
+      else
+        strncpy(tmppath + len, path, FAT32_MAX_PATH);
+      
+      strncpy(path, tmppath, FAT32_MAX_PATH);
+    }
+  }
+  else {
+    argfd(0, &dirfd, &dirf);
+    if(path[0] != '/') {
+      char tmppath[FAT32_MAX_PATH];
+      int cnt=0;
+      tmpdir=(dirf->ep);
+      while(tmpdir){
+        dir[cnt++]=tmpdir;
+        tmpdir=tmpdir->parent;         
+      }    
+      int len=0, maxlen=FAT32_MAX_PATH;
+      while(cnt){
+        cnt--;
+        maxlen -= len;
+        strncpy(tmppath + len, (dir[cnt])->filename, maxlen);
+        len += strlen((dir[cnt])->filename);
+        if(len < maxlen) tmppath[len++] = '/';
+        if(len < maxlen) tmppath[len] = '\0';
+      }
+      if (len + strlen(path) >= FAT32_MAX_PATH)
+        return -1;
+      if(path[0] == '.') {
+        if(path[1] == '/')
+          strncpy(tmppath + len, path+2, FAT32_MAX_PATH);
+        else if(path[1] != '\0')
+          strncpy(tmppath + len, path, FAT32_MAX_PATH);
+      }
+      else
+        strncpy(tmppath + len, path, FAT32_MAX_PATH);
+      
+      strncpy(path, tmppath, FAT32_MAX_PATH);
+    }
+    
+  }
+  if(omode & O_CREATE){
+    ep = create(path, T_FILE, omode);
+    if(ep == NULL){
+      return -1;
+    }
+  } 
+  else {
+    if((ep = ename(path)) == NULL){
+      return -1;
+    }
+    elock(ep);
+    if((ep->attribute & ATTR_DIRECTORY) && omode != O_RDONLY && omode != O_DIRECTORY){
+      eunlock(ep);
+      eput(ep);
+      return -1;
+    }
+  }
+  if((f = filealloc()) == NULL || (fd = fdalloc(f)) < 0){
+    if (f) {
+      fileclose(f);
+    }
+    eunlock(ep);
+    eput(ep);
+    return -1;
+  }
+
+  if(!(ep->attribute & ATTR_DIRECTORY) && (omode & O_TRUNC)){
+    etrunc(ep);
+  }
+
+  f->type = FD_ENTRY;
+  f->off = (omode & O_APPEND) ? ep->file_size : 0;
+  f->ep = ep;
+  f->readable = !(omode & O_WRONLY);
+  f->writable = (omode & O_WRONLY) || (omode & O_RDWR);
+
+  eunlock(ep);
+  return fd;
+}
+
+uint64
+sys_dup3(void)
+{
+  int oldfd, newfd;
+  struct file *f;
+
+  if(argint(0, &oldfd) < 0 || argint(1, &newfd) < 0)
+    return -1;
+  if(oldfd < 0 || oldfd >= NOFILE || newfd < 0 || newfd >= NOFILE){
+    return -1;
+  }
+  if((f=myproc()->ofile[oldfd]) == NULL)
+    return -1;
+  if(f->readable == 0 && f->writable == 0)
+    return -1;
+  if(myproc()->ofile[newfd] != NULL){
+    myproc()->ofile[newfd] = NULL;
+    fileclose(myproc()->ofile[newfd]);
+  }
+  myproc()->ofile[newfd] = f;
+  filedup(f);
+  return newfd;
+}

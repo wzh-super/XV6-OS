@@ -48,6 +48,11 @@ int getppid(void);
 int sched_yield(void);
 int gettimeofday(struct timeval *tv, struct timezone *tz);
 int nanosleep(struct timeval * req, struct timeval *rem);
+int brk(void *addr);
+int openat(int dirfd, const char *pathname, int flags);
+void *mmap(void *start, int len, int prot, int flags, int fd, int off);
+int munmap(void *start, int len);
+int dup3(int oldfd, int newfd);
 
 // ulib.c
 int stat(const char*, struct stat*);

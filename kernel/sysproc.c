@@ -344,3 +344,18 @@ sys_nanosleep(void){
   release(&tickslock);
   return 0;
 }
+
+uint64
+sys_brk(void){
+  uint64 addr;
+  if(argaddr(0, &addr) < 0) {
+    return -1;
+  }
+  if(addr == 0){
+    return myproc()->sz;
+  }
+  if(growproc(addr-myproc()->sz) < 0){
+    return -1;
+  }
+  return myproc()->sz;
+}

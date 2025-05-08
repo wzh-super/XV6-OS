@@ -51,3 +51,8 @@ entry("getppid");
 entry("sched_yield");
 entry("gettimeofday");
 entry("nanosleep");
+entry("brk");
+entry("openat");
+entry("mmap");
+entry("munmap");
+entry("dup3");
