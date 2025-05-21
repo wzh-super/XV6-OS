@@ -701,6 +701,14 @@ void eput(struct dirent *entry)
     release(&ecache.lock);
 }
 
+void estatus(struct dirent *de, struct linux_dirent64 *st)
+{
+    strncpy(st->d_name, de->filename, STAT_MAX_NAME);
+    // st->type = (de->attribute & ATTR_DIRECTORY) ? T_DIR : T_FILE;
+    // st->dev = de->dev;
+    // st->size = de->file_size;
+}
+
 void estat(struct dirent *de, struct kstat *st)
 {
     // strncpy(st->name, de->filename, STAT_MAX_NAME);

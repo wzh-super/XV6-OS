@@ -188,7 +188,7 @@ dirnext(struct file *f, uint64 addr)
     return -1;
 
   struct dirent de;
-  struct kstat st;
+  struct linux_dirent64 st;
   int count = 0;
   int ret;
   elock(f->ep);
@@ -200,10 +200,11 @@ dirnext(struct file *f, uint64 addr)
     return 0;
 
   f->off += count * 32;
-  estat(&de, &st);
+  estatus(&de, &st);
   // if(copyout(p->pagetable, addr, (char *)&st, sizeof(st)) < 0)
   if(copyout2(addr, (char *)&st, sizeof(st)) < 0)
     return -1;
-
-  return 3;
+  // printf("dirnext: %s\n", st.d_name);
+  // printf("result: %s\n", ((struct linux_dirent64 *) addr)->d_name);
+  return strlen(st.d_name);
 }

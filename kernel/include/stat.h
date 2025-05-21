@@ -7,6 +7,14 @@
 
 #define STAT_MAX_NAME 32
 
+struct linux_dirent64 {
+    uint64        d_ino;
+    long long       d_off;
+    unsigned short d_reclen;
+    unsigned char  d_type;
+    char           d_name[STAT_MAX_NAME + 1];
+};
+
 struct stat {
   char name[STAT_MAX_NAME + 1];
   int dev;     // File system's disk device
