@@ -205,5 +205,5 @@ dirnext(struct file *f, uint64 addr)
   if(copyout2(addr, (char *)&st, sizeof(st)) < 0)
     return -1;
 
-  return 1;
+  return 3;
 }
