@@ -674,3 +674,126 @@ sys_dup3(void)
   filedup(f);
   return newfd;
 }
+
+uint64
+sys_pipe2(void)
+{
+  uint64 fdarray;
+  int flags;
+  struct file *rf, *wf;
+  int fd0, fd1;
+
+  if(argaddr(0, &fdarray) < 0 || argint(1, &flags) < 0)
+    return -1;
+  if(pipealloc(&rf, &wf) < 0)
+    return -1;
+  if((fd0 = fdalloc(rf)) < 0 || (fd1 = fdalloc(wf)) < 0){
+    if(fd0 >= 0)
+      myproc()->ofile[fd0] = 0;
+    fileclose(rf);
+    fileclose(wf);
+    return -1;
+  }
+  if(copyout2(fdarray, (char*)&fd0, sizeof(fd0)) < 0 ||
+     copyout2(fdarray+sizeof(fd0), (char *)&fd1, sizeof(fd1)) < 0){
+    myproc()->ofile[fd0] = 0;
+    myproc()->ofile[fd1] = 0;
+    fileclose(rf);
+    fileclose(wf);
+    return -1;
+  }
+  return 0;
+}
+
+uint64
+sys_getdents(void)
+{
+  struct file *f;
+  uint64 addr;
+  int n;
+
+  if(argfd(0, 0, &f) < 0 || argaddr(1, &addr) < 0 || argint(2, &n) < 0)
+    return -1;
+  return dirnext(f, addr);
+}
+
+uint64
+sys_mkdirat(void)
+{
+  char path[FAT32_MAX_PATH];
+  int mode;
+  struct dirent *ep;
+
+  if(argstr(1, path, FAT32_MAX_PATH) < 0 ||argint(2, &mode) || (ep = create(path, T_DIR, mode)) == 0){
+    return -1;
+  }
+  eunlock(ep);
+  eput(ep);
+  return 0;
+}
+
+uint64
+sys_unlinkat(void)
+{
+  char path[FAT32_MAX_PATH];
+  struct dirent *ep;
+  if(argstr(1, path, FAT32_MAX_PATH) < 0)
+    return -1;
+  if((ep = ename(path)) == NULL){
+    return -1;
+  }
+  elock(ep);
+  if((ep->attribute & ATTR_DIRECTORY) && !isdirempty(ep)){
+      eunlock(ep);
+      eput(ep);
+      return -1;
+  }
+  eremove(ep);
+  eunlock(ep);
+  eput(ep);
+  return 0;
+}
+
+uint64
+sys_mount(void)
+{
+  char device[FAT32_MAX_PATH], mntpoint[FAT32_MAX_PATH];
+  char fs_type[16];
+  // struct dirent *ep1;
+  if(argstr(0, device, FAT32_MAX_PATH) < 0 || argstr(1, mntpoint, FAT32_MAX_PATH) < 0 || argstr(2, fs_type, 16) < 0)
+    return -1;
+  // if((ep1 = ename(mntpoint)) == NULL|| !(ep1->attribute & ATTR_DIRECTORY)){
+  //   eunlock(ep1);
+  //   eput(ep1);
+  //   return -1;
+  // }
+  // if((ep2 = ename(device)) == NULL){
+  //   eunlock(ep1);
+  //   eput(ep1);
+  //   eunlock(ep2);
+  //   eput(ep2);
+  //   return -1;
+  // }
+  // *ep1 = *ep2;
+  // eput(ep2);
+  // eunlock(ep1);
+  // eput(ep1);
+  return 0;
+}
+
+uint64
+sys_umount2(void)
+{
+  char mntpoint[FAT32_MAX_PATH];
+  // struct dirent *ep;
+  if(argstr(0, mntpoint, FAT32_MAX_PATH) < 0)
+    return -1;
+  // if((ep = ename(mntpoint)) == NULL){
+  //   eunlock(ep);
+  //   eput(ep);
+  //   return -1;
+  // }
+  // eunlock(ep);
+  // eput(ep);
+  return 0;
+}

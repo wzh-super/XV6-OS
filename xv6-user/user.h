@@ -10,6 +10,7 @@ struct utsname;
 struct rusage;
 struct timeval;
 struct timezone;
+struct dirent;
 
 // system calls
 int fork(void);
@@ -53,6 +54,12 @@ int openat(int dirfd, const char *pathname, int flags);
 void *mmap(void *start, int len, int prot, int flags, int fd, int off);
 int munmap(void *start, int len);
 int dup3(int oldfd, int newfd);
+int pipe2(int fd[2], int flags);
+int getdents(int fd, struct dirent *dirp, unsigned long len);
+int mkdirat(int dirfd, const char *pathname, int mode);
+int unlinkat(const char *pathname);
+int mount(const char *special, const char *dir, const char *fstype, unsigned long flags, const void *data);
+int umount2(const char *special);
 
 // ulib.c
 int stat(const char*, struct stat*);

@@ -40,7 +40,7 @@ char *tests[] = {
   "getpid",
   "getppid",
   "gettimeofday",
-  "mkdir",
+  "mkdir_",
   "mmap",
   "mount",
   "munmap",

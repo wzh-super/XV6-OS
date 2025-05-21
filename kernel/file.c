@@ -99,7 +99,7 @@ int
 filestat(struct file *f, uint64 addr)
 {
   // struct proc *p = myproc();
-  struct stat st;
+  struct kstat st;
   
   if(f->type == FD_ENTRY){
     elock(f->ep);
@@ -188,7 +188,7 @@ dirnext(struct file *f, uint64 addr)
     return -1;
 
   struct dirent de;
-  struct stat st;
+  struct kstat st;
   int count = 0;
   int ret;
   elock(f->ep);
